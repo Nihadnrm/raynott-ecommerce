@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+
+/* Fade + Slide Animation */
+@keyframes pageFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Apply to every page container */
+.page-animation {
+  animation: pageFadeUp 0.7s ease forwards;
+}
