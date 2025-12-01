@@ -18,6 +18,7 @@ import Success from './components/Success'
 import MyOrders from './components/MyOrders'
 import Auth from './components/Auth'
 import ReturnPolicy from './components/ReturnPolicy'
+import ScrollToTop from './components/admin/ScrollToTop'
 
 function App() {
 
@@ -35,6 +36,7 @@ function App() {
 
   return (
     <>
+    <ScrollToTop/>
    {!hidenavbar && <Navbar />}
     <Routes>
       <Route path='/' element={<Home/>}/>
