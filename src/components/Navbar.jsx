@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react"; 
 import { Link, useNavigate } from "react-router-dom";
 
+// ---------------- PRICE CONVERSION ---------------- //
 export const convertPrice = (price) => {
   const selected = sessionStorage.getItem("country") || "India";
 
@@ -16,6 +17,7 @@ export const convertPrice = (price) => {
   return `${symbol}${converted}`;
 };
 
+// ---------------- NAVBAR ---------------- //
 const Navbar = () => {
 
   const [open, setOpen] = useState(false);
@@ -28,17 +30,13 @@ const Navbar = () => {
 
   const countries = ["India", "United States", "UAE"];
 
-  // ✔ Restore saved country
+  // Load stored country and user on page load
   useEffect(() => {
     const savedCountry = sessionStorage.getItem("country");
-    if (savedCountry) {
-      setCountry(savedCountry);
-    }
+    if (savedCountry) setCountry(savedCountry);
 
     const data = sessionStorage.getItem("userData");
-    if (data) {
-      setUser(JSON.parse(data));
-    }
+    if (data) setUser(JSON.parse(data));
   }, []);
 
   const handleLogout = () => {
@@ -56,7 +54,6 @@ const Navbar = () => {
     nav("/cart");
   };
 
-  // ⭐ SEARCH HANDLER
   const handleSearch = (e) => {
     if (e.key === "Enter" && search.trim() !== "") {
       nav("/products", { state: { searchKeyword: search.trim() } });
@@ -69,57 +66,65 @@ const Navbar = () => {
       {alert && (
         <div className="fixed top-24 left-1/2 transform -translate-x-1/2 
           bg-red-600 text-white px-6 py-3 rounded-xl shadow-lg font-semibold z-[200]
-          animate-bounce"
+          animate-bounce text-sm sm:text-base"
         >
           {alert}
         </div>
       )}
 
-      <nav className="w-full bg-white shadow-md fixed top-0 left-0 z-50 border-b border-gray-200">
-        
-      <div className="w-full bg-blue-900 text-white text-sm px-6 py-2 relative flex items-center justify-end">
+      <nav className="w-full bg-white shadow fixed top-0 left-0 z-50 border-b border-gray-200">
 
-  {/* CENTER TEXT */}
-  <h1 className="font-bold absolute left-1/2 -translate-x-1/2">
-    discount Selling Happening Now
-  </h1>
+        {/* ---------------- TOP STRIP (RESPONSIVE) ---------------- */}
+        <div className="
+          w-full bg-blue-900 text-white px-3 sm:px-6 py-2 
+          flex flex-col sm:flex-row
+          sm:justify-between items-center gap-2
+        ">
 
-  {/* COUNTRY SELECT DROPDOWN */}
-  <select
-    value={country}
-   onChange={(e) => {
-  const selected = e.target.value;
-  setCountry(selected);
-  sessionStorage.setItem("country", selected);
+          {/* CENTER TEXT - moves above on mobile */}
+          <h1 className="font-bold text-xs sm:text-sm text-center w-full sm:w-auto">
+            discount Selling Happening Now
+          </h1>
 
-  window.dispatchEvent(new Event("countryChanged")); // 🔥 trigger global event
-}}
-    className="bg-blue-900 text-white border border-yellow-400 px-2 py-1 rounded-md text-sm 
-      focus:ring-2 focus:ring-yellow-400 outline-none cursor-pointer"
-  >
-    {countries.map((c, i) => (
-      <option key={i} value={c}>🌍 {c}</option>
-    ))}
-  </select>
+          {/* COUNTRY SELECT */}
+          <select
+            value={country}
+            onChange={(e) => {
+              const selected = e.target.value;
+              setCountry(selected);
+              sessionStorage.setItem("country", selected);
+              window.dispatchEvent(new Event("countryChanged"));
+            }}
+            className="
+              bg-blue-900 text-white border border-yellow-400 
+              px-2 py-1 rounded-md text-xs sm:text-sm 
+              w-32 sm:w-auto
+              focus:ring-2 focus:ring-yellow-400 outline-none
+            "
+          >
+            {countries.map((c, i) => (
+              <option key={i} value={c}>🌍 {c}</option>
+            ))}
+          </select>
 
-</div>
+        </div>
 
+        {/* ---------------- MAIN NAVBAR ---------------- */}
+        <div className="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
 
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
-
-          <Link to="/" className="text-2xl font-bold text-blue-900 tracking-wide">
+          {/* LOGO */}
+          <Link to="/" className="text-xl sm:text-2xl font-bold text-blue-900 tracking-wide">
             Raynott<span className="text-yellow-400">Buy</span>
           </Link>
 
+          {/* DESKTOP LINKS */}
           <div className="hidden lg:flex items-center gap-8 font-medium text-gray-700">
             <Link to="/" className="hover:text-blue-800 transition">Home</Link>
             <Link to="/products" className="hover:text-blue-800 transition">Products</Link>
             <Link to="/returnpolicy" className="hover:text-blue-800 transition">Return Policy</Link>
 
             {user && (
-              <Link to="/myorders" className="hover:text-blue-800 transition">
-                My Orders
-              </Link>
+              <Link to="/myorders" className="hover:text-blue-800 transition">My Orders</Link>
             )}
 
             <button onClick={handleCartClick} className="hover:text-blue-800 transition">
@@ -127,27 +132,22 @@ const Navbar = () => {
             </button>
           </div>
 
-          <div className="hidden lg:flex items-center gap-5">
+          {/* DESKTOP SEARCH + LOGIN */}
+          <div className="hidden lg:flex items-center gap-4">
             <input
               type="text"
-              placeholder="Search products..."
+              placeholder="Search..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={handleSearch}
-              className="border border-gray-300 px-3 py-2 rounded-md w-64 focus:ring-2 
-                focus:ring-yellow-400 focus:border-yellow-400 outline-none transition"
+              className="border border-gray-300 px-3 py-2 rounded-md w-48 xl:w-64 
+                focus:ring-2 focus:ring-yellow-400 outline-none transition"
             />
 
-            {user && (
-              <span className="font-semibold text-blue-900">
-                👋 {user.username}
-              </span>
-            )}
+            {user && <span className="font-semibold text-blue-900">👋 {user.username}</span>}
 
             {!user ? (
-              <Link to="/auth" className="text-blue-900 font-medium hover:underline">
-                Login
-              </Link>
+              <Link to="/auth" className="text-blue-900 font-medium hover:underline">Login</Link>
             ) : (
               <button
                 onClick={handleLogout}
@@ -158,6 +158,7 @@ const Navbar = () => {
             )}
           </div>
 
+          {/* MOBILE MENU BUTTON */}
           <button
             className="lg:hidden text-2xl text-blue-900"
             onClick={() => setOpen(!open)}
@@ -166,6 +167,7 @@ const Navbar = () => {
           </button>
         </div>
 
+        {/* ---------------- MOBILE MENU ---------------- */}
         <div
           className={`lg:hidden bg-white shadow-inner overflow-hidden transition-all duration-300 
             ${open ? "max-h-96 py-4" : "max-h-0 py-0"}`}
@@ -191,21 +193,14 @@ const Navbar = () => {
               </Link>
             )}
 
-            <button
-              onClick={handleCartClick}
-              className="block text-left hover:text-blue-900 transition"
-            >
+            <button onClick={handleCartClick} className="block hover:text-blue-900 transition">
               Cart
             </button>
 
-            {user && (
-              <p className="font-semibold text-blue-900">👋 {user.username}</p>
-            )}
+            {user && <p className="font-semibold text-blue-900">👋 {user.username}</p>}
 
             {!user ? (
-              <Link to="/auth" className="block hover:text-blue-900 transition">
-                Login
-              </Link>
+              <Link to="/auth" className="block hover:text-blue-900 transition">Login</Link>
             ) : (
               <button
                 onClick={handleLogout}
@@ -216,6 +211,7 @@ const Navbar = () => {
             )}
           </div>
         </div>
+
       </nav>
     </>
   );
