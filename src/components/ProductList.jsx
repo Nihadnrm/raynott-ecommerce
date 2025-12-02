@@ -4,32 +4,33 @@ import { getProductApi, addtoCartApi } from "../services/AllApi";
 import { convertPrice } from "../components/Navbar";
 
 const ProductList = () => {
-
-
-
   const [products, setProducts] = useState([]);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-
   const [addedItems, setAddedItems] = useState({});
-
-
   const [update, setUpdate] = useState(0);
 
-useEffect(() => {
-  const handler = () => setUpdate((prev) => prev + 1);
-  window.addEventListener("countryChanged", handler);
+  // ❤️ NEW ALERT STATES
+  const [alertMsg, setAlertMsg] = useState("");
+  const [alertType, setAlertType] = useState("");
 
-  return () => window.removeEventListener("countryChanged", handler);
-}, []);
+  const showAlert = (msg, type) => {
+    setAlertMsg(msg);
+    setAlertType(type);
+    setTimeout(() => setAlertMsg(""), 2000);
+  };
 
+  useEffect(() => {
+    const handler = () => setUpdate((prev) => prev + 1);
+    window.addEventListener("countryChanged", handler);
+
+    return () => window.removeEventListener("countryChanged", handler);
+  }, []);
 
   const location = useLocation();
   const initialCategory = location.state?.category || "All";
 
-  // ⭐ SEARCH KEYWORD FROM NAVBAR
   const searchKeyword = location.state?.searchKeyword || "";
-
   const [filterCategory, setFilterCategory] = useState(initialCategory);
 
   const navigate = useNavigate();
@@ -50,41 +51,46 @@ useEffect(() => {
     navigate("/checkout", { state: { product: item } });
   };
 
-  // ⭐ ADD TO CART
+  // ⭐ UPDATED ADD TO CART
   const handleAddToCart = async (item) => {
     try {
+      const token = sessionStorage.getItem("token");
+      if (!token) {
+        showAlert("Login first to add items", "error");
+        return;
+      }
+
       const body = {
         productId: item._id,
         quantity: 1,
       };
 
       if (addedItems[item._id]) {
-        alert("Product already in cart — quantity incremented!");
+        showAlert("Product already in cart — quantity increased!", "success");
       }
 
       const res = await addtoCartApi(body);
 
       if (res.status === 200 || res.status === 201) {
         if (!addedItems[item._id]) {
-          alert("Added to Cart!");
+          showAlert("Added to cart successfully!", "success");
         }
         setAddedItems((prev) => ({ ...prev, [item._id]: true }));
       } else {
-        alert("Failed to add to cart");
+        showAlert("Failed to add to cart", "error");
       }
     } catch (err) {
       console.log("Add to Cart Error:", err);
 
       if (err.response?.data?.message === "already in cart") {
-        alert("Product already in cart — quantity incremented!");
+        showAlert("Product already in cart — quantity increased!", "success");
         setAddedItems((prev) => ({ ...prev, [item._id]: true }));
       } else {
-        alert("Something went wrong!");
+        showAlert("Something went wrong!", "error");
       }
     }
   };
 
-  // ⭐ FILTER LOGIC (NOW WITH SEARCH)
   const filteredProducts = products.filter((item) => {
     const matchesSearch =
       searchKeyword === "" ||
@@ -101,6 +107,16 @@ useEffect(() => {
 
   return (
     <div className="mt-[120px] w-full px-6 py-10 flex flex-col lg:flex-row gap-6 bg-gray-100 min-h-screen">
+
+      {/* ⭐ ALERT BOX */}
+      {alertMsg && (
+        <div
+          className={`fixed top-24 left-1/2 -translate-x-1/2 px-5 py-3 rounded-lg shadow-lg text-white text-sm font-semibold z-50
+            ${alertType === "error" ? "bg-red-500" : "bg-green-600"}`}
+        >
+          {alertMsg}
+        </div>
+      )}
 
       {/* FILTER PANEL */}
       <div className="lg:w-64 w-full page-animation">
@@ -175,12 +191,7 @@ useEffect(() => {
               >
                 <Link to={`/productdetail/${item._id}`}>
                   <div
-                    className="
-                      w-full 
-                      h-36 sm:h-44 md:h-52 
-                      bg-white 
-                      rounded-lg mb-3 overflow-hidden flex items-center justify-center
-                    "
+                    className="w-full h-36 sm:h-44 md:h-52 bg-white rounded-lg mb-3 overflow-hidden flex items-center justify-center"
                   >
                     <img
                       src={item.image}
@@ -193,7 +204,6 @@ useEffect(() => {
                     {item.title}
                   </p>
 
-                  {/* ⭐ PRICE UPDATED HERE */}
                   <p className="text-blue-700 font-bold text-sm mt-1">
                     {convertPrice(item.price)}
                   </p>

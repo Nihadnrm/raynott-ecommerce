@@ -3,29 +3,31 @@ import { useParams, useNavigate } from "react-router-dom";
 import { getProductApi, addtoCartApi } from "../services/AllApi";
 import { convertPrice } from "../components/Navbar";
 
-
 const ProductDetail = () => {
+  const [update, setUpdate] = useState(0);
 
-const [update, setUpdate] = useState(0);
-
-useEffect(() => {
-  const handler = () => setUpdate((prev) => prev + 1);
-  window.addEventListener("countryChanged", handler);
-
-  return () => window.removeEventListener("countryChanged", handler);
-}, []);
-
-
-
+  useEffect(() => {
+    const handler = () => setUpdate((prev) => prev + 1);
+    window.addEventListener("countryChanged", handler);
+    return () => window.removeEventListener("countryChanged", handler);
+  }, []);
 
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
 
-  // Track if user added this product before
   const [addedOnce, setAddedOnce] = useState(false);
 
-  // Fetch Product
+  // ⭐ Popup message state
+  const [popupMsg, setPopupMsg] = useState("");
+  const [popupType, setPopupType] = useState("");
+
+  const showPopup = (msg, type) => {
+    setPopupMsg(msg);
+    setPopupType(type);
+    setTimeout(() => setPopupMsg(""), 2000);
+  };
+
   useEffect(() => {
     const fetchProduct = async () => {
       try {
@@ -46,14 +48,19 @@ useEffect(() => {
       </h1>
     );
 
-  // ✔ ORDER NOW → send product to checkout
   const handleOrderNow = () => {
     navigate("/checkout", { state: { product } });
   };
 
-  // ⭐ ADD TO CART (Always detect duplicates)
+  // ⭐ ADD TO CART with POPUP
   const handleAddToCart = async () => {
     try {
+      const token = sessionStorage.getItem("token");
+      if (!token) {
+        showPopup("Login first to add items", "error");
+        return;
+      }
+
       const body = {
         productId: product._id,
         quantity: 1,
@@ -61,39 +68,46 @@ useEffect(() => {
 
       const res = await addtoCartApi(body);
 
-      // If user already added this product earlier
       if (addedOnce) {
-        alert("Product already in cart — quantity incremented!");
+        showPopup("Product already in cart — quantity incremented!", "success");
         return;
       }
 
-      // First time adding → normal
       if (res.status === 201 || res.status === 200) {
-        alert("Added to Cart!");
-        setAddedOnce(true); // now future attempts show increment alert
+        showPopup("Added to Cart!", "success");
+        setAddedOnce(true);
       } else {
-        alert("Added to Cart!");
+        showPopup("Added to Cart!", "success");
         setAddedOnce(true);
       }
-
     } catch (err) {
       console.log("Add to Cart Error:", err);
 
-      // backend returns message for duplicates
       if (err.response?.data?.message === "already in cart") {
-        alert("Product already in cart — quantity incremented!");
+        showPopup("Product already in cart — quantity incremented!", "success");
         setAddedOnce(true);
       } else {
-        alert("Something went wrong!");
+        showPopup("Something went wrong!", "error");
       }
     }
   };
 
   return (
     <div className="mt-[120px] w-full px-4 md:px-6 lg:px-10 py-10 bg-gray-100 page-animation">
+
+      {/* ⭐ POPUP MESSAGE */}
+      {popupMsg && (
+        <div
+          className={`fixed top-24 left-1/2 -translate-x-1/2 px-5 py-3 rounded-lg shadow-lg text-white text-sm font-semibold z-50
+            ${popupType === "error" ? "bg-red-500" : "bg-green-600"}`}
+        >
+          {popupMsg}
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-10 lg:gap-14 items-start">
 
-        {/* ---------------- IMAGE SECTION ---------------- */}
+        {/* IMAGE */}
         <div className="w-full lg:w-1/2 flex justify-center">
           <div
             className="
@@ -113,14 +127,13 @@ useEffect(() => {
           </div>
         </div>
 
-        {/* ---------------- DETAILS SECTION ---------------- */}
+        {/* DETAILS */}
         <div className="w-full lg:w-1/2 bg-white p-6 md:p-8 border rounded-2xl shadow-md">
 
           <h1 className="text-2xl md:text-3xl font-bold text-blue-900 leading-snug">
             {product.title}
           </h1>
 
-          {/* RATING */}
           <div className="flex items-center mt-3">
             {[1, 2, 3, 4, 5].map((star) => (
               <span
@@ -137,24 +150,21 @@ useEffect(() => {
             </span>
           </div>
 
-          {/* PRICE */}
-          <p className="text-blue-700 text-3xl font-bold mt-4">{convertPrice(product.price)}</p>
-
-          {/* CATEGORY */}
-          <p className="text-gray-700 mt-4 text-base">
-            <strong className="text-gray-800">Category:</strong> {product.category}
+          <p className="text-blue-700 text-3xl font-bold mt-4">
+            {convertPrice(product.price)}
           </p>
 
-          {/* DESCRIPTION */}
+          <p className="text-gray-700 mt-4 text-base">
+            <strong className="text-gray-800">Category:</strong>{" "}
+            {product.category}
+          </p>
+
           <p className="text-gray-600 mt-3 leading-relaxed">
             {product.description ||
               "This is a premium quality product from our global store."}
           </p>
 
-          {/* BUTTONS */}
           <div className="flex flex-col mt-6 space-y-3">
-
-            {/* ⭐ ADD TO CART */}
             <button
               onClick={handleAddToCart}
               className="w-full py-3 bg-yellow-400 text-blue-900 font-bold rounded-xl shadow-md hover:bg-yellow-300 transition"
@@ -162,14 +172,12 @@ useEffect(() => {
               Add to Cart
             </button>
 
-            {/* ORDER NOW */}
             <button
               onClick={handleOrderNow}
               className="w-full py-3 bg-blue-900 text-white font-bold rounded-xl shadow-md hover:bg-blue-800 transition"
             >
               Order Now
             </button>
-
           </div>
 
         </div>

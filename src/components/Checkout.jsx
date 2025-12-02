@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { placeOrderApi } from "../services/AllApi";
-
-// ⭐ Import currency convert function
 import { convertPrice } from "../components/Navbar";
 
 const Checkout = () => {
@@ -30,6 +28,16 @@ const Checkout = () => {
 
   const [loading, setLoading] = useState(false);
 
+  // ⭐ POPUP MESSAGE STATE
+  const [popupMsg, setPopupMsg] = useState("");
+  const [popupType, setPopupType] = useState("");
+
+  const showPopup = (msg, type) => {
+    setPopupMsg(msg);
+    setPopupType(type);
+    setTimeout(() => setPopupMsg(""), 2000);
+  };
+
   const shipping = 50;
   const subtotal = product.price * qty;
   const total = subtotal + shipping;
@@ -40,8 +48,16 @@ const Checkout = () => {
 
   // ---------------- PLACE ORDER ---------------- //
   const handleOrder = async () => {
+    const token = sessionStorage.getItem("token");
+
+    // ⛔ LOGIN FIRST POPUP
+    if (!token) {
+      showPopup("Login first to place order", "error");
+      return;
+    }
+
     if (!form.name || !form.phone || !form.address) {
-      alert("Please fill all fields!");
+      showPopup("Please fill all fields!", "error");
       return;
     }
 
@@ -58,14 +74,18 @@ const Checkout = () => {
       const result = await placeOrderApi(orderData);
 
       if (result.status === 200) {
-        alert("Order Placed Successfully!");
-        navigate("/success", { state: { order: result.data } });
+        showPopup("Order Placed Successfully!", "success");
+
+        // Navigate after popup disappears
+        setTimeout(() => {
+          navigate("/success", { state: { order: result.data } });
+        }, 1200);
       } else {
-        alert("Failed to place order");
+        showPopup("Failed to place order", "error");
       }
     } catch (error) {
       console.log(error);
-      alert("Something went wrong!");
+      showPopup("Something went wrong!", "error");
     } finally {
       setLoading(false);
     }
@@ -73,6 +93,17 @@ const Checkout = () => {
 
   return (
     <div className="w-full bg-gray-100 px-6 py-12 min-h-screen">
+
+      {/* ⭐ POPUP MESSAGE */}
+      {popupMsg && (
+        <div
+          className={`fixed top-24 left-1/2 -translate-x-1/2 px-5 py-3 rounded-lg shadow-lg text-white text-sm font-semibold z-50
+            ${popupType === "error" ? "bg-red-500" : "bg-green-600"}`}
+        >
+          {popupMsg}
+        </div>
+      )}
+
       <h1 className="text-3xl font-extrabold text-blue-900 mb-10 text-center">
         Checkout
       </h1>
@@ -154,7 +185,7 @@ const Checkout = () => {
             Order Summary
           </h2>
 
-          {/* PRODUCT DETAILS */}
+          {/* PRODUCT CARD */}
           <div className="flex items-center gap-4 bg-gray-50 border border-gray-200 rounded-xl p-3 mb-5">
             <div className="w-20 h-20 bg-gray-200 rounded-lg overflow-hidden">
               <img
